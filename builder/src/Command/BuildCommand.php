@@ -198,20 +198,39 @@ class BuildCommand extends Command
                 $output->writeln('<info>Prebuild placeholders disabled because DOCS_BUILD_STRICT=true.</info>');
             }
 
-            $this->filesystem->mkdir($projectDir . '/build');
-            $process = $this->runCommand(
-                ['pnpm', 'run', 'build'],
+            // Size of what is bundled, per version and for the generated API reference pages
+            $this->runCommand(
+                ['sh', '-c', 'for d in versioned_docs/*/ i18n/*/docusaurus-plugin-content-docs/*/; do [ -d "$d" ] || continue; echo "$(find "$d" -type f \( -name "*.md" -o -name "*.mdx" \) | wc -l) pages, $(du -sh "$d" | cut -f1), API pages: $(find "$d" -path "*_api/*" -type f | wc -l) $(du -shc "$d"*_api 2>/dev/null | tail -1 | cut -f1) - $d"; done'],
                 $projectDir,
                 $output,
-                3600
+                120,
+                true
             );
+
+            $this->filesystem->mkdir($projectDir . '/build');
+            // One process per locale: a single "docusaurus build" builds the locales one after the
+            // other in the same process, which ran out of memory with every version of a release.
+            // The default locale goes first, its build empties build/ (the others go to build/<locale>).
+            $buildOutput = '';
+            $buildErrorOutput = '';
+            foreach (self::LOCALES as $locale) {
+                $process = $this->runCommand(
+                    ['pnpm', 'run', 'build', '--locale', $locale],
+                    $projectDir,
+                    $output,
+                    3600,
+                    true
+                );
+                $buildOutput .= $process->getOutput();
+                $buildErrorOutput .= $process->getErrorOutput();
+            }
             file_put_contents(
                 $projectDir . '/build/build.html',
-                '<html lang="en"><pre>'.htmlspecialchars($process->getOutput()).'</pre></html>'
+                '<html lang="en"><pre>'.htmlspecialchars($buildOutput).'</pre></html>'
             );
             file_put_contents(
                 $projectDir . '/build/build-error.html',
-                '<html lang="en"><pre>'.htmlspecialchars($process->getErrorOutput()).'</pre></html>'
+                '<html lang="en"><pre>'.htmlspecialchars($buildErrorOutput).'</pre></html>'
             );
             file_put_contents(
                 $projectDir . '/build/version.html',
@@ -234,19 +253,27 @@ class BuildCommand extends Command
         }
     }
 
-    private function runCommand(array $command, string $workingDir, OutputInterface $output, int $timeout = 60): Process
+    /**
+     * @param bool $stream Print the output of the command as it comes, instead of a dot per chunk
+     *                     and the error output at the end
+     */
+    private function runCommand(array $command, string $workingDir, OutputInterface $output, int $timeout = 60, bool $stream = false): Process
     {
         $output->writeln('<info>Running command:</info> ' . implode(' ', $command));
         $process = new Process($command, $workingDir);
         $process->setTimeout($timeout);
         $process->setIdleTimeout($timeout);
 
-        $process->run(function () use ($output): void {
-            $output->write('.');
+        $process->run(function (string $type, string $buffer) use ($output, $stream): void {
+            if ($stream) {
+                $output->write($buffer, false, OutputInterface::OUTPUT_RAW);
+            } else {
+                $output->write('.');
+            }
         });
         $output->writeln('');
         $errorOutput = $process->getErrorOutput();
-        if (trim($errorOutput)) {
+        if (!$stream && trim($errorOutput)) {
             $output->writeln(sprintf('<error>%s</error>', $errorOutput));
         }
 

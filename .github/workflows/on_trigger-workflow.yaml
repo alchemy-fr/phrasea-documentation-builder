@@ -41,7 +41,10 @@ env:
 jobs:
   build:
     name: Build and Push Phrasea Documentation Image
-    runs-on: ubuntu-latest
+    # A release build bundles every version (VERSIONS_COUNT): it runs out of memory on the
+    # standard runner (16 GB). The larger runner is billed, the branch builds (one version) stay on
+    # the standard runner. The env context is not available in runs-on.
+    runs-on: ${{ (github.event.client_payload.PHRASEA_REFTYPE || github.event.inputs.PHRASEA_REFTYPE) == 'tag' && (vars.TAG_BUILD_RUNNER || 'runner-8-32') || 'ubuntu-latest' }}
     environment: phrasea
 
     steps:

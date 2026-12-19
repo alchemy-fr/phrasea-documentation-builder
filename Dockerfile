@@ -37,9 +37,17 @@ FROM builder AS build-docs
 
 ARG DOCS_BUILD_STRICT="false"
 ARG NODE_OPTIONS="--max-old-space-size=6144"
+# Docusaurus renders the pages (SSG) in one worker thread per CPU by default, each loading the
+# whole server bundle (every version, every locale) on top of the main process: a release build
+# (all the versions) was killed for lack of memory. Pages are rendered in the main process instead.
+ARG DOCUSAURUS_SSG_WORKER_THREAD_COUNT="1"
+# Duration and memory of each build step, to see which one grows
+ARG DOCUSAURUS_PERF_LOGGER="true"
 
 ENV DOCS_BUILD_STRICT=${DOCS_BUILD_STRICT}
 ENV NODE_OPTIONS=${NODE_OPTIONS}
+ENV DOCUSAURUS_SSG_WORKER_THREAD_COUNT=${DOCUSAURUS_SSG_WORKER_THREAD_COUNT}
+ENV DOCUSAURUS_PERF_LOGGER=${DOCUSAURUS_PERF_LOGGER}
 
 COPY --chown=app:app ./downloads /srv/downloads
 
