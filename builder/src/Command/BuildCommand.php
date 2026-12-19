@@ -198,6 +198,15 @@ class BuildCommand extends Command
                 $output->writeln('<info>Prebuild placeholders disabled because DOCS_BUILD_STRICT=true.</info>');
             }
 
+            // Size of what is bundled, per version and for the generated API reference pages
+            $this->runCommand(
+                ['sh', '-c', 'for d in versioned_docs/*/ i18n/*/docusaurus-plugin-content-docs/*/; do [ -d "$d" ] || continue; echo "$(find "$d" -type f \( -name "*.md" -o -name "*.mdx" \) | wc -l) pages, $(du -sh "$d" | cut -f1), API pages: $(find "$d" -path "*_api/*" -type f | wc -l) $(du -shc "$d"*_api 2>/dev/null | tail -1 | cut -f1) - $d"; done'],
+                $projectDir,
+                $output,
+                120,
+                true
+            );
+
             $this->filesystem->mkdir($projectDir . '/build');
             // One process per locale: a single "docusaurus build" builds the locales one after the
             // other in the same process, which ran out of memory with every version of a release.
