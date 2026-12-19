@@ -49,6 +49,10 @@ const config: Config = {
                 htmlLang: 'fr-FR',
                 calendar: 'gregory',
                 path: 'fr',
+                // Explicit: the builder builds each locale in its own process ("build --locale fr"),
+                // and Docusaurus drops the inferred /fr/ prefix when a single locale is built,
+                // writing the French site over the English one in build/.
+                baseUrl: '/fr/',
             },
         },
     },
