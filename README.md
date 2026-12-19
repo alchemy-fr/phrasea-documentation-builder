@@ -96,23 +96,31 @@ See phrasea's `doc/tech/Development/ci.md` (Commit markers).
 Variables are defined by https://github.com/alchemy-fr/phrasea-documentation-builder/settings/environments
 
 - `MIN_VERSION` The minimum phrasea version to include, e.g. `3.12.5`
-- `VERSIONS_COUNT` The maximum number of versions to include on "releases" documentation.
+- `CURRENT_MAJOR_MINORS` The number of minor versions of the current (highest) major to include on "releases" documentation (default: `6`).
+- `PREVIOUS_MAJOR_MINORS` The number of minor versions of the previous major to include (default: `3`). Each older major gets its last minor only.
 - `DOCS_BUILD_STRICT` Controls strict mode for the documentation build (`true` or `false`, default: `false`).
   - `true`: prebuild placeholders are disabled and any missing imported markdown/MDX dependency can fail the final build.
   - `false`: prebuild placeholders are enabled to tolerate missing imported markdown/MDX dependencies before `pnpm run build`.
 
-e.g. `MIN_VERSION=1.1.2` ; `VERSIONS_COUNT=3` ; `DOCS_BUILD_STRICT=false`
+e.g. `MIN_VERSION=1.1.2` ; `CURRENT_MAJOR_MINORS=2` ; `PREVIOUS_MAJOR_MINORS=2` ; `DOCS_BUILD_STRICT=false`
 
 ~~1.0.0~~  
 ~~1.1.0 ; 1.1.1 ;~~ 1.1.2 ; 1.1.5  
 1.2.0 ; 1.2.1  
-1.3.0 ; 1.3.1 ; **1.3.2**  
+1.3.0 ; 1.3.1 ; 1.3.2  
 1.4.0 ; **1.4.1**  
-2.0.0 ; 2.0.1 ; **2.0.2**
+2.0.0 ; 2.0.1 ; 2.0.2  
+2.1.0 ; **2.1.1**  
+3.0.0 ; **3.0.1**  
+3.1.0 ; 3.1.1 ; **3.1.2**  
+4.0.0 ; **4.0.1**  
+4.1.0 ; **4.1.1**
 
 - versions < 1.1.2 are ignored
-- the 3 highest \<major>.\<minor> versions are selected
-- the highest \<patch> is used
+- the highest \<patch> of each \<major>.\<minor> is used
+- current major 4: its 2 highest minors, 4.0 and 4.1
+- previous major 3: its 2 highest minors, 3.0 and 3.1
+- older majors 1 and 2: their highest minor only, 1.4 and 2.1
 
 ### Important note about versioning
 
