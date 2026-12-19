@@ -22,20 +22,7 @@ const config: Config = {
     favicon: "img/favicon.ico",
     future: {
         v4: true,
-        // Every Docusaurus Faster option but Rspack: since Docusaurus 3.10 (Rspack 1.7), bundling a
-        // release build (all the versions) ran out of memory outside the Node heap, in Rspack.
-        // Webpack stays within the Node heap (NODE_OPTIONS).
-        faster: {
-            swcJsLoader: true,
-            swcJsMinimizer: true,
-            swcHtmlMinimizer: true,
-            lightningCssMinimizer: true,
-            mdxCrossCompilerCache: true,
-            rspackBundler: false,
-            rspackPersistentCache: false,
-            ssgWorkerThreads: true,
-            gitEagerVcs: true,
-        },
+        faster: true,
     },
     markdown: {
         hooks: {
