@@ -41,7 +41,7 @@ env:
 jobs:
   build:
     name: Build and Push Phrasea Documentation Image
-    # A release build bundles every version (VERSIONS_COUNT): it runs out of memory on the
+    # A release build bundles every published version: it runs out of memory on the
     # standard runner (16 GB). The larger runner is billed, the branch builds (one version) stay on
     # the standard runner. The env context is not available in runs-on.
     runs-on: ${{ (github.event.client_payload.PHRASEA_REFTYPE || github.event.inputs.PHRASEA_REFTYPE) == 'tag' && (vars.TAG_BUILD_RUNNER || 'runner-8-32') || 'ubuntu-latest' }}
@@ -72,7 +72,11 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           MIN_VERSION: ${{ vars.MIN_VERSION }}
-          VERSIONS_COUNT: ${{ vars.VERSIONS_COUNT }}
+          # Versions published: the last CURRENT_MAJOR_MINORS minors of the current major, the last
+          # PREVIOUS_MAJOR_MINORS minors of the previous major and the last minor of each older
+          # major, at their last patch and from MIN_VERSION on (e.g. 3.20, 4.3, 4.4, 4.5, 5.0)
+          CURRENT_MAJOR_MINORS: ${{ vars.CURRENT_MAJOR_MINORS || '6' }}
+          PREVIOUS_MAJOR_MINORS: ${{ vars.PREVIOUS_MAJOR_MINORS || '3' }}
         run: |
           set -o pipefail
           echo "Fetching tags from github:phrasea releases"
@@ -80,7 +84,7 @@ jobs:
           # Fetch the published x.y.z releases, every page
           gh api --paginate repos/alchemy-fr/phrasea/releases \
             --jq '.[] | select((.draft or .prerelease | not) and (.tag_name | test("^v?[0-9]+\\.[0-9]+\\.[0-9]+$")))' \
-            | jq -s -c --arg min "$MIN_VERSION" --arg count "$VERSIONS_COUNT" '[.[]] | map({"tag": .tag_name | split(".") | {major: .[0]|gsub("[^0-9]"; "")|tonumber, minor: .[1]|gsub("[^0-9]"; "")|tonumber, patch: .[2]|gsub("[^0-9]"; "")|tonumber, full: join(".")}, "all": .}) | map({"tag":(.tag + {"v":(.tag.major*1000000 + .tag.minor*1000 + .tag.patch)}), "all": .all }) | group_by(.tag.major, .tag.minor) | map(max_by(.tag.patch)) | map(select(.tag.v >= ($min | tonumber))) | reverse | .[0:($count | tonumber)] | reverse' > releases.json
+            | jq -s -c --arg min "$MIN_VERSION" --arg current "$CURRENT_MAJOR_MINORS" --arg previous "$PREVIOUS_MAJOR_MINORS" '[.[]] | map({"tag": .tag_name | split(".") | {major: .[0]|gsub("[^0-9]"; "")|tonumber, minor: .[1]|gsub("[^0-9]"; "")|tonumber, patch: .[2]|gsub("[^0-9]"; "")|tonumber, full: join(".")}, "all": .}) | map({"tag":(.tag + {"v":(.tag.major*1000000 + .tag.minor*1000 + .tag.patch)}), "all": .all }) | group_by(.tag.major, .tag.minor) | map(max_by(.tag.patch)) | map(select(.tag.v >= ($min | tonumber))) | (map(.tag.major) | unique | reverse) as $majors | group_by(.tag.major) | map(sort_by(.tag.v) | reverse | if .[0].tag.major == $majors[0] then .[0:($current | tonumber)] elif .[0].tag.major == $majors[1] then .[0:($previous | tonumber)] else .[0:1] end) | add | sort_by(.tag.v)' > releases.json
           # Loop through releases
           cat releases.json | jq -r '.[] | .all.tag_name' | while read -r tag_name; do
             ./bin/download-tag.sh "$tag_name"
