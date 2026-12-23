@@ -111,6 +111,9 @@ A branch name holding a `/` is not supported yet: `bin/download-tag.sh` refuses 
 
 See phrasea's `doc/tech/Development/ci.md` (Commit markers).
 
+When the build fails, the documentation of the ref is not published: the workflow opens the issue "The build of the documentation fails" in this repository,
+with a link to the failed run. While this issue is open, the next failures are added to it as comments: close it once the build is fixed.
+
 
 Variables are defined by https://github.com/alchemy-fr/phrasea-documentation-builder/settings/environments
 

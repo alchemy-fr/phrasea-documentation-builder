@@ -221,3 +221,30 @@ jobs:
           echo "GHCR tag outcome: ${{ steps.push_ghcr_tag.outcome || 'n/a' }}"
           echo "AWS tag outcome: ${{ steps.push_aws_tag.outcome || 'n/a' }}"
           echo "Docker Hub tag outcome: ${{ steps.push_dockerhub_tag.outcome || 'n/a' }}"
+
+  # A failed build is silent otherwise: the documentation of the ref is just not published.
+  # A job of its own, so that it also runs when the runner of the build is lost (out of memory).
+  report-failure:
+    name: Report the failed build in an issue
+    needs: build
+    if: ${{ failure() }}
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+
+    steps:
+      - name: Open an issue, or comment the one already open
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ISSUE_TITLE: The build of the documentation fails
+        run: |
+          body="The build of the documentation of phrasea \`$PHRASEA_REFNAME\` ($PHRASEA_REFTYPE) failed, it is not published: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID (attempt $GITHUB_RUN_ATTEMPT)"
+          # One issue for all the failures, until someone closes it
+          issue=$(gh issue list --state open --limit 200 --json number,title \
+            | jq -r --arg title "$ISSUE_TITLE" 'map(select(.title == $title))[0].number // empty')
+          if [ -n "$issue" ]; then
+            gh issue comment "$issue" --body "$body"
+          else
+            gh issue create --title "$ISSUE_TITLE" --body "$body"
+          fi
