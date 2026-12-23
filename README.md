@@ -10,6 +10,25 @@ The files are extracted from 2 types of source:
 
     contains "dynamic" files generated during the build.
 
+## Markdown (`.md`) and MDX (`.mdx`)
+
+- A `.md` file is read as [CommonMark](https://commonmark.org/): no JSX, no `import`, and nothing written in it can break the build.
+
+    A placeholder written out of code, e.g. `<label>` or `<application>/<queue>=<seconds>`, is displayed as it is written.
+    Well-formed HTML (`<b>bold</b>`, `<br>`, `<details>…</details>`) is still read as HTML.
+    Admonitions (`:::note`) and heading IDs (`## My title {#my-id}`) work as they do in MDX.
+
+    This is also how the generated files (`_configurator/_env_variables.md`, `_databox/_app_config.md`…) are read, when a `.mdx` page imports them.
+
+- A `.mdx` file is read as MDX: it is the format of a page which imports a file or uses a component.
+
+    Out of code, `<word>` is there a JSX tag and `{…}` a JavaScript expression: write them in backticks, otherwise the build fails.
+
+- The pages of the API reference are generated as MDX from the OpenAPI schemas.
+
+    The descriptions of the operations, of the tags and of the API are escaped first (`docusaurus/phrasea/openapiMarkdown.mjs`):
+    a `<word>` or a `{…}` out of code is displayed as it is written, and valid HTML is kept.
+
 
 ## i18n
 
@@ -92,6 +111,9 @@ A branch name holding a `/` is not supported yet: `bin/download-tag.sh` refuses 
 
 See phrasea's `doc/tech/Development/ci.md` (Commit markers).
 
+When the build fails, the documentation of the ref is not published: the workflow opens the issue "The build of the documentation fails" in this repository,
+with a link to the failed run. While this issue is open, the next failures are added to it as comments: close it once the build is fixed.
+
 
 Variables are defined by https://github.com/alchemy-fr/phrasea-documentation-builder/settings/environments
 
@@ -155,4 +177,10 @@ To build the documentation image locally (for development or testing):
 
 ```bash
 ./bin/dev/build-local.sh /path/to/phrasea/repo
+```
+
+The escaping of the OpenAPI descriptions and the display of the placeholders of the `.md` files have tests, run by Node.js from `docusaurus/phrasea`:
+
+```bash
+pnpm test
 ```

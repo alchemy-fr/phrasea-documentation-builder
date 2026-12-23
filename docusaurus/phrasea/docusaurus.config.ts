@@ -5,6 +5,8 @@ import type * as Preset from "@docusaurus/preset-classic";
 import type {Config} from "@docusaurus/types";
 import type * as Plugin from "@docusaurus/types/src/plugin";
 import type * as OpenApiPlugin from "docusaurus-plugin-openapi-docs";
+import {markdownGenerators} from "./openapiMarkdown.mjs";
+import remarkPlaceholders from "./remarkPlaceholders.mjs";
 // @ts-ignore
 import * as version from "./version.json";
 // @ts-ignore
@@ -25,6 +27,10 @@ const config: Config = {
         faster: true,
     },
     markdown: {
+        // ".md" files are read as CommonMark and only ".mdx" files as MDX, where a "<word>" out of
+        // code is a JSX tag and "{...}" an expression: one of them in a page of phrasea, or in a
+        // generated file (environment variables...), must not break the build.
+        format: "detect",
         hooks: {
             onBrokenMarkdownLinks: "warn",
             onBrokenMarkdownImages: "warn",
@@ -65,6 +71,7 @@ const config: Config = {
                     routeBasePath: '/', // Serve the docs at the site's root
                     sidebarPath: require.resolve("./sidebars.ts"),
                     docItemComponent: "@theme/ApiItem", // Derived from docusaurus-theme-openapi
+                    beforeDefaultRemarkPlugins: [remarkPlaceholders],
                     disableVersioning: false,
                     // DO NOT CHANGE THE FOLLOWING LINE, IT IS MANAGED BY THE build SCRIPT (set to false before build)
                     includeCurrentVersion: true,
@@ -208,5 +215,6 @@ function createApiPlugin(appName: string): OpenApiPlugin.Options {
             groupPathsBy: "tag",
             categoryLinkSource: "tag",
         },
+        markdownGenerators,
     } satisfies OpenApiPlugin.Options;
 }
