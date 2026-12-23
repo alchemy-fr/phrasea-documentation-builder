@@ -24,6 +24,11 @@ The files are extracted from 2 types of source:
 
     Out of code, `<word>` is there a JSX tag and `{…}` a JavaScript expression: write them in backticks, otherwise the build fails.
 
+- The pages of the API reference are generated as MDX from the OpenAPI schemas.
+
+    The descriptions of the operations, of the tags and of the API are escaped first (`docusaurus/phrasea/openapiMarkdown.mjs`):
+    a `<word>` or a `{…}` out of code is displayed as it is written, and valid HTML is kept.
+
 
 ## i18n
 
@@ -171,7 +176,7 @@ To build the documentation image locally (for development or testing):
 ./bin/dev/build-local.sh /path/to/phrasea/repo
 ```
 
-The display of the placeholders of the `.md` files has tests, run by Node.js from `docusaurus/phrasea`:
+The escaping of the OpenAPI descriptions and the display of the placeholders of the `.md` files have tests, run by Node.js from `docusaurus/phrasea`:
 
 ```bash
 pnpm test

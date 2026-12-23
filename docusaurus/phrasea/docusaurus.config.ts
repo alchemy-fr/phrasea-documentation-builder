@@ -5,6 +5,7 @@ import type * as Preset from "@docusaurus/preset-classic";
 import type {Config} from "@docusaurus/types";
 import type * as Plugin from "@docusaurus/types/src/plugin";
 import type * as OpenApiPlugin from "docusaurus-plugin-openapi-docs";
+import {markdownGenerators} from "./openapiMarkdown.mjs";
 import remarkPlaceholders from "./remarkPlaceholders.mjs";
 // @ts-ignore
 import * as version from "./version.json";
@@ -214,5 +215,6 @@ function createApiPlugin(appName: string): OpenApiPlugin.Options {
             groupPathsBy: "tag",
             categoryLinkSource: "tag",
         },
+        markdownGenerators,
     } satisfies OpenApiPlugin.Options;
 }
